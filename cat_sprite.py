@@ -2,10 +2,10 @@ from PIL import Image
 import os
 
 SCALE = 10
-W, H = 44, 44
-BODY_W = 26
-LEG_W = 26
-BODY_OX = 9
+W, H = 44, 40
+BODY_W = 24
+LEG_W = 24
+BODY_OX = 8
 
 PALETTE = {
     '.': (0, 0, 0, 0),
@@ -28,6 +28,15 @@ def row(s, w):
     return s + '.' * (w - len(s))
 
 
+def rrow(s, w):
+    assert len(s) <= w, f'row too long ({len(s)} > {w}): {s!r}'
+    return '.' * (w - len(s)) + s
+
+
+def dot(s, n):
+    return '.' * n + s
+
+
 def place(canvas, block, ox, oy):
     for y, r in enumerate(block):
         for x, ch in enumerate(r):
@@ -41,132 +50,125 @@ def blank():
     return [['.'] * W for _ in range(H)]
 
 
-def dot(s, n):
-    return '.' * n + s
-
-
-# ---------------- cuerpo: cabeza + torso (filas 0..27) ----------------
+# ---------------- cabeza (filas 0..16) ----------------
 HEAD = [
-    row(dot('KK', 4) + '..........' + 'KK', BODY_W),
-    row(dot('KbbK', 3) + '........' + 'KbbK', BODY_W),
-    row(dot('KBBK', 3) + '........' + 'KBBK', BODY_W),
-    row(dot('KBBBBK', 2) + '......' + 'KBBBBK', BODY_W),
-    row(dot('KKBBBBKKKKKKKKBBBBKK', 2), BODY_W),
-    row(dot('K' + 'B' * 20 + 'K', 1), BODY_W),
-    row(dot('KBbb' + 'B' * 12 + 'bbbB' + 'K', 1), BODY_W),
-    row(dot('K' + 'B' * 20 + 'K', 1), BODY_W),
-    row(dot('KBBB' + 'K' * 17 + 'K', 1), BODY_W),
-    row(dot('KBBBK' + 'W' * 15 + 'K', 1), BODY_W),
-    row(dot('KBBBK' + 'WWWW' + 'KKKKK' + 'WWWWWW' + 'K', 1), BODY_W),
-    row(dot('KBBBK' + 'WWW' + 'K' + 'EEEEE' + 'K' + 'WWWWW' + 'K', 1), BODY_W),
-    row(dot('KBBBK' + 'WWW' + 'K' + 'EECEE' + 'K' + 'WWWWW' + 'K', 1), BODY_W),
-    row(dot('KBBBK' + 'WWWW' + 'KKKKK' + 'WW' + 'P' + 'WWW' + 'K', 1), BODY_W),
-    row(dot('KBBBK' + 'W' * 10 + 'PP' + 'WWW' + 'K', 1), BODY_W),
-    row(dot('KgBBK' + 'W' * 10 + 'KK' + 'WWW' + 'K', 1), BODY_W),
-    row(dot('KKKKK' + 'W' * 10 + 'KKKK', 2), BODY_W),
+    row(dot('KK', 4) + '......' + 'KK', BODY_W),
+    row(dot('KbbK', 3) + '....' + 'KbbK', BODY_W),
+    row(dot('KBBK', 3) + '....' + 'KBBK', BODY_W),
+    row(dot('KBBBBK', 2) + '..' + 'KBBBBK', BODY_W),
+    row(dot('KBBBBK', 2) + '..' + 'KBBBBK', BODY_W),
+    row(dot('K' + 'B' * 16 + 'K', 1), BODY_W),
+    row(dot('K' + 'BbbBBBBBBBBBbbB' + 'K', 1), BODY_W),
+    row(dot('K' + 'B' * 16 + 'K', 1), BODY_W),
+    row(dot('KBBBB' + 'K' * 14 + 'K', 1), BODY_W),
+    row(dot('KBBBB' + 'K' + 'W' * 12 + 'K', 1), BODY_W),
+    row(dot('KBBBB' + 'K' + 'WWW' + 'KKKKK' + 'WWWW' + 'K', 1), BODY_W),
+    row(dot('KBBBB' + 'K' + 'WWW' + 'KCEEK' + 'WWWW' + 'K', 1), BODY_W),
+    row(dot('KBBBB' + 'K' + 'WWW' + 'KEEEK' + 'WW' + 'PPW' + 'K', 1), BODY_W),
+    row(dot('KBBBB' + 'K' + 'WWW' + 'KEEEK' + 'WWWW' + 'WK', 1), BODY_W),
+    row(dot('KBBBB' + 'K' + 'WWW' + 'KKKKK' + 'WW' + 'KK' + 'WK', 1), BODY_W),
+    row(dot('KgBBB' + 'K' + 'W' * 12 + 'K', 1), BODY_W),
+    row(dot('KKgKK' + 'W' * 9 + 'KKKK', 2), BODY_W),
 ]
 
+# ---------------- torso (filas 17..25) ----------------
 TORSO = [
-    row(dot('K' * 19, 2), BODY_W),
-    row(dot('KBBK' + 'K' * 13 + 'KBBK' + 'K', 1), BODY_W),
-    row(dot('KBBBKKbbbbbbbbbbKKBBBK', 1), BODY_W),
-    row(dot('KBBBBKbbbbYYYYbbbbKBBBK', 1), BODY_W),
-    row(dot('KBBBBKbbbbYYYYbbbbKBBBK', 1), BODY_W),
-    row(dot('KBBgKKbbbbbbbbbbKKBBgK', 1), BODY_W),
-    row(dot('Kgggg' + 'K' * 12 + 'ggggK', 1), BODY_W),
-    row(dot('KgggggggggggggggggK', 2), BODY_W),
-    row(dot('KgggKKKKKKKKKgggK', 3), BODY_W),
-    row(dot('KggK.......KggK', 3), BODY_W),
+    row(dot('K' * 14, 5), BODY_W),
+    row(dot('KBBBBK' + 'K' * 7 + 'KBBBBK', 2), BODY_W),
+    row(dot('KBBBBBK' + 'KbbbbbbK' + 'KBBBBK', 1), BODY_W),
+    row(dot('KBBBBKbbYYYYbbKBBBBK', 2), BODY_W),
+    row(dot('KBBBBKbbYYYYbbKBBBBK', 2), BODY_W),
+    row(dot('KBBBKbbbbbbbbKBBBK', 3), BODY_W),
+    row(dot('KggggggggggggggK', 4), BODY_W),
+    row(dot('KgggKKKKKKKgggK', 4), BODY_W),
+    row(dot('KggK.......KggK', 4), BODY_W),
 ]
 
 BODY = HEAD + TORSO
 
-# ---------------- cañón (se superpone a la derecha) ----------------
+# ---------------- canon compacto ----------------
 CANNON = [
-    row(dot('K' * 12, 4), 16),
-    row(dot('KCCGGGGGGGGGGK', 2), 16),
-    row(dot('KGGGGGGGGGGggK', 2), 16),
-    row(dot('KBBKGGGGGGGGGgK', 1), 16),
-    row(dot('KGGGGGGGGGGggK', 2), 16),
-    row(dot('KGGGGGGGGGGGGK', 2), 16),
-    row(dot('K' * 12, 4), 16),
+    row(dot('K' * 9, 3), 12),
+    row(dot('KGGGGGGGGK', 2), 12),
+    row('KBBKGGGGGggK', 12),
+    row('KBBKGGGGGggK', 12),
+    row(dot('KGGGGGGGGK', 2), 12),
+    row(dot('K' * 9, 3), 12),
 ]
 
-# ---------------- cola ----------------
-TAIL_ROWS = [
-    '.......KKK',
-    '....KBBBBK',
-    '....KBBBBK',
-    '...KBBBK.',
-    '...KBBBK.',
-    '..KBBBK..',
-    '..KBGGK..',
-    '.KBBBK...',
-    '.KBBBK...',
-    '.KBBBK...',
-    '..KKK....',
-]
-TAIL = [row('.' * (10 - len(s)) + s, 10) for s in TAIL_ROWS]
+# ---------------- cola (banda continua de 3px sobre una espina) ----------------
+SPINE_T0 = [(10, 19), (9, 20), (8, 20), (7, 21), (6, 22), (5, 22), (4, 23), (3, 24), (3, 25), (3, 26)]
+SPINE_T1 = [(10, 19), (9, 20), (8, 21), (7, 21), (6, 22), (5, 23), (4, 24), (3, 25), (3, 26), (3, 27)]
+SPINE_T2 = [(10, 19), (9, 19), (8, 20), (7, 20), (6, 21), (5, 21), (4, 22), (3, 22), (3, 23), (4, 24)]
+SPINES = [SPINE_T0, SPINE_T1, SPINE_T2]
+RING = 5
 
-# ---------------- poses de piernas (16 filas) ----------------
+
+def stamp_tail(canvas, spine, oy):
+    for x, y in spine:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                px, py = x + dx, y + dy + oy
+                if 0 <= px < W and 0 <= py < H:
+                    canvas[py][px] = 'K'
+    for i, (x, y) in enumerate(spine):
+        for dy in (-1, 0, 1):
+            px, py = x, y + dy + oy
+            if 0 <= px < W and 0 <= py < H:
+                canvas[py][px] = 'G' if i == RING else 'B'
+
+# ---------------- poses de piernas (14 filas) ----------------
 LEGS_SPREAD = [
-    row(dot('KgggK......KgggK', 2), LEG_W),
-    row(dot('KgggK......KgggK', 2), LEG_W),
-    row(dot('KggK.......KggK', 2), LEG_W),
-    row(dot('KggK........KggK', 1), LEG_W),
-    row(dot('KggK........KggK', 1), LEG_W),
-    row(dot('KggK.........KggK', 1), LEG_W),
-    row(dot('KggK.........KggK', 1), LEG_W),
-    row('KggK..........KggK', LEG_W),
-    row('KggK..........KggK', LEG_W),
-    row('KggK..........KggK', LEG_W),
-    row('KBBK..........KBBK', LEG_W),
-    row('KBBBK........KBBBBK', LEG_W),
-    row('KBBBBK......KBBBBBK', LEG_W),
-    row('KBBBBBK....KBBBBBBK', LEG_W),
-    row('KKKKKKKK...KKKKKKKK', LEG_W),
+    row(dot('KgggK' + '.....' + 'KgggK', 4), LEG_W),
+    row(dot('KggK' + '......' + 'KggK', 4), LEG_W),
+    row(dot('KggK' + '.......' + 'KggK', 4), LEG_W),
+    row(dot('KggK' + '........' + 'KggK', 3), LEG_W),
+    row(dot('KggK' + '.........' + 'KggK', 3), LEG_W),
+    row(dot('KggK' + '..........' + 'KggK', 2), LEG_W),
+    row(dot('KggK' + '..........' + 'KggK', 2), LEG_W),
+    row('KBBK' + '...........' + 'KBBK', LEG_W),
+    row('KBBBK' + '.........' + 'KBBBBK', LEG_W),
+    row('KBBBBK' + '.......' + 'KBBBBBK', LEG_W),
+    row('KBBBBBBK' + '.....' + 'KBBBBBBK', LEG_W),
+    row('KKKKKKKKK' + '.....' + 'KKKKKKKKK', LEG_W),
+    row('.' * LEG_W, LEG_W),
     row('.' * LEG_W, LEG_W),
 ]
 
 LEGS_SPREAD2 = [
-    row(dot('KgggK.....KgggK', 2), LEG_W),
-    row(dot('KgggK.....KgggK', 2), LEG_W),
-    row(dot('KggK......KggK', 2), LEG_W),
-    row(dot('KggK......KggK', 2), LEG_W),
-    row(dot('KggK.......KggK', 1), LEG_W),
-    row(dot('KggK.......KggK', 1), LEG_W),
-    row(dot('KggK........KggK', 1), LEG_W),
-    row(dot('KggK........KggK', 1), LEG_W),
-    row(dot('KggK........KggK', 1), LEG_W),
-    row(dot('KggK.......KggK', 1), LEG_W),
-    row(dot('KBBK.......KBBK', 1), LEG_W),
-    row(dot('KBBBK.....KBBBBK', 1), LEG_W),
-    row(dot('KBBBBK...KBBBBBK', 1), LEG_W),
-    row(dot('KBBBBBK.KBBBBBBK', 1), LEG_W),
-    row(dot('KKKKKKKKKKKKKKK', 1), LEG_W),
+    row(dot('KgggK' + '....' + 'KgggK', 4), LEG_W),
+    row(dot('KggK' + '.....' + 'KggK', 4), LEG_W),
+    row(dot('KggK' + '......' + 'KggK', 4), LEG_W),
+    row(dot('KggK' + '......' + 'KggK', 4), LEG_W),
+    row(dot('KggK' + '.......' + 'KggK', 4), LEG_W),
+    row(dot('KggK' + '.......' + 'KggK', 4), LEG_W),
+    row(dot('KggK' + '........' + 'KggK', 4), LEG_W),
+    row(dot('KBBK' + '........' + 'KBBK', 4), LEG_W),
+    row(dot('KBBBK' + '......' + 'KBBBBK', 4), LEG_W),
+    row(dot('KBBBBK' + '....' + 'KBBBBBK', 4), LEG_W),
+    row(dot('KBBBBBBK' + '..' + 'KBBBBBBK', 4), LEG_W),
+    row(dot('KKKKKKKKK' + '..' + 'KKKKKKKKK', 4), LEG_W),
+    row('.' * LEG_W, LEG_W),
     row('.' * LEG_W, LEG_W),
 ]
 
 LEGS_UNDER = [
-    row(dot('KgggKKKKKKgggK', 3), LEG_W),
-    row(dot('KggK.....KggK', 4), LEG_W),
-    row(dot('KggK.....KggK', 4), LEG_W),
-    row(dot('KggK......KggK', 4), LEG_W),
-    row(dot('KgK......KggK', 5), LEG_W),
-    row(dot('KgK......KggK', 5), LEG_W),
-    row(dot('KgK.......KgK', 5), LEG_W),
-    row(dot('KgK.......KgK', 5), LEG_W),
-    row(dot('KBBK.....KBBK', 5), LEG_W),
-    row(dot('KBBK.....KBBBK', 5), LEG_W),
-    row(dot('KBBBBKKBBBBBK', 4), LEG_W),
-    row(dot('KBBBBBBBBBBBK', 4), LEG_W),
-    row(dot('KKKKKKKKKKKK', 4), LEG_W),
+    row(dot('KgggKKKKKgggK', 5), LEG_W),
+    row(dot('KggK.....KggK', 6), LEG_W),
+    row(dot('KggK.....KggK', 6), LEG_W),
+    row(dot('KggK......KggK', 6), LEG_W),
+    row(dot('KgK.......KgK', 7), LEG_W),
+    row(dot('KgK.......KgK', 7), LEG_W),
+    row(dot('KBBK.....KBBK', 7), LEG_W),
+    row(dot('KBBK.....KBBBK', 7), LEG_W),
+    row(dot('KBBBBKKBBBBBK', 6), LEG_W),
+    row(dot('KBBBBBBBBBBK', 6), LEG_W),
+    row(dot('KKKKKKKKKKKK', 6), LEG_W),
     row('.' * LEG_W, LEG_W),
     row('.' * LEG_W, LEG_W),
     row('.' * LEG_W, LEG_W),
 ]
 
-TAIL_ANCHORS = [(2, 18), (2, 19), (2, 20)]
 FRAMES = [
     (LEGS_SPREAD, 0, 0),
     (LEGS_UNDER, 1, 1),
@@ -180,15 +182,15 @@ FRAMES = [
 def build_frame(i):
     legs, bob, tail_i = FRAMES[i]
     c = blank()
-    body_oy = bob
-    place(c, BODY, BODY_OX, body_oy)
-    place(c, TAIL, 2, 18 + body_oy)
-    place(c, legs, BODY_OX, 27)
-    place(c, CANNON, BODY_OX + 19, 18 + body_oy)
-    for dx, dy in [(22, 13), (23, 13), (22, 15), (23, 15)]:
-        px, py = BODY_OX + dx, body_oy + dy
+    oy = bob
+    place(c, BODY, BODY_OX, oy)
+    stamp_tail(c, SPINES[tail_i], oy)
+    place(c, legs, BODY_OX, 26 + bob)
+    place(c, CANNON, BODY_OX + 16, 18 + oy)
+    for dx, dy in [(21, 11), (22, 11), (21, 13), (22, 13)]:
+        px, py = BODY_OX + dx, oy + dy
         if 0 <= px < W and 0 <= py < H:
-            c[py][px] = 'w'
+            c[py][px] = 'g'
     return c
 
 
